@@ -1,5 +1,5 @@
-// Susejing Hub v0.3.0 — Inicio + Mis plugins
-// Banner, secciones Video / Manga / Imágenes, rejilla de plugins.
+// Susejing Hub v0.3.1 — Inicio + Mis plugins
+// Manga abre MangaTrack; Gallery acceso directo; secciones Video / Imágenes / Tracking.
 
 const BANNER =
   "https://raw.githubusercontent.com/Susejing/Susejing-Hub/main/banner.jpg";
@@ -18,6 +18,9 @@ const CATALOG = [
   { repo: "Susejing/kino-flixtrack", id: "flixtrack", name: "FlixTrack", category: "track" },
   { repo: "Susejing/kino-anifeed", id: "anifeed", name: "AniFeed", category: "track" },
 ];
+
+const MANGA_REPO = "Susejing/kino-mangatrack";
+const GALLERY_REPO = "Susejing/Susejing-Gallery";
 
 function isEsLang() {
   try {
@@ -39,75 +42,81 @@ function isInstalled(installed, repo) {
   return false;
 }
 
+function openPlugin(repo, installed) {
+  if (isInstalled(installed, repo)) {
+    return { go: { plugin: { repo: repo } } };
+  }
+  return { go: { installPlugin: { repo: repo } } };
+}
+
 function iconUrl(repo) {
   return "https://raw.githubusercontent.com/" + repo + "/HEAD/icon.png";
 }
 
-function pluginTile(p, on, isEs) {
-  const layers = [
-    {
-      type: "Image",
-      key: "icon_" + p.id,
-      url: iconUrl(p.repo),
-      w: 88,
-      h: 88,
-      radius: "large",
-      fit: "cover",
-      ...(on ? {} : { opacity: 0.55 }),
-      fallback: {
-        type: "Stack",
-        background: "surfaceVariant",
-        children: [
-          {
-            type: "Text",
-            text: (p.name || "?")[0],
-            style: "h2",
-            textAlign: "center",
-          },
-        ],
-      },
-    },
-  ];
-  const icon = {
-    type: "Stack",
-    key: "stack_" + p.id,
-    w: 88,
-    h: 88,
-    children: layers,
-  };
-  const name = {
-    type: "Text",
-    key: "name_" + p.id,
-    text: p.name,
-    style: "caption",
-    textAlign: "center",
-    maxLines: 1,
-    ...(on ? {} : { color: "muted" }),
-  };
-  const status = {
-    type: "Text",
-    key: "st_" + p.id,
-    text: on ? (isEs ? "Listo" : "Ready") : isEs ? "Falta" : "Missing",
-    style: "caption",
-    textAlign: "center",
-    color: on ? "primary" : "muted",
-    maxLines: 1,
-  };
+function pluginTile2(p, installed, isEs) {
+  const on = isInstalled(installed, p.repo);
   return {
     type: "Card",
     key: "card_" + p.id,
     variant: "plain",
     flush: true,
-    onTap: on
-      ? { go: { plugin: { repo: p.repo } } }
-      : { go: { installPlugin: { repo: p.repo } } },
+    onTap: openPlugin(p.repo, installed),
     children: [
       {
         type: "Column",
         key: "tile_" + p.id,
         gap: 4,
         crossAxisAlignment: "center",
-        children: [icon, name, status],
+        children: [
+          {
+            type: "Stack",
+            key: "stack_" + p.id,
+            w: 88,
+            h: 88,
+            children: [
+              {
+                type: "Image",
+                key: "icon_" + p.id,
+                url: iconUrl(p.repo),
+                w: 88,
+                h: 88,
+                radius: "large",
+                fit: "cover",
+                ...(on ? {} : { opacity: 0.55 }),
+                fallback: {
+                  type: "Stack",
+                  background: "surfaceVariant",
+                  children: [
+                    {
+                      type: "Text",
+                      text: (p.name || "?")[0],
+                      style: "h2",
+                      textAlign: "center",
+                    },
+                  ],
+                },
+              },
+            ],
+          },
+          {
+            type: "Text",
+            key: "name_" + p.id,
+            text: p.name,
+            style: "caption",
+            textAlign: "center",
+            maxLines: 1,
+            ...(on ? {} : { color: "muted" }),
+          },
+          {
+            type: "Text",
+            key: "st_" + p.id,
+            text: on ? (isEs ? "Listo" : "Ready") : isEs ? "Falta" : "Missing",
+            style: "caption",
+            textAlign: "center",
+            color: on ? "primary" : "muted",
+            maxLines: 1,
+          },
+        ],
       },
     ],
   };
@@ -116,7 +125,7 @@ function pluginTile(p, on, isEs) {
 function sectionGrid(titleEs, titleEn, plugins, installed, isEs) {
   if (!plugins.length) return null;
   const tiles = plugins.map(function (p) {
-    return pluginTile(p, isInstalled(installed, p.repo), isEs);
+    return pluginTile2(p, installed, isEs);
   });
   return {
     type: "Column",
@@ -139,6 +148,85 @@ function sectionGrid(titleEs, titleEn, plugins, installed, isEs) {
   };
 }
 
+function entryCard(key, titleEs, titleEn, blurbEs, blurbEn, repo, btnOnEs, btnOnEn, btnOffEs, btnOffEn, installed, isEs) {
+  const on = isInstalled(installed, repo);
+  return {
+    type: "Card",
+    key: key,
+    onTap: openPlugin(repo, installed),
+    children: [
+      {
+        type: "Column",
+        padding: 16,
+        gap: 10,
+        children: [
+          {
+            type: "Row",
+            gap: 12,
+            crossAxisAlignment: "center",
+            children: [
+              {
+                type: "Image",
+                key: key + "_icon",
+                url: iconUrl(repo),
+                w: 56,
+                h: 56,
+                radius: "large",
+                fit: "cover",
+                fallback: {
+                  type: "Stack",
+                  background: "surfaceVariant",
+                  children: [
+                    {
+                      type: "Text",
+                      text: (titleEs || "?")[0],
+                      style: "h3",
+                      textAlign: "center",
+                    },
+                  ],
+                },
+              },
+              {
+                type: "Column",
+                gap: 4,
+                weight: 1,
+                children: [
+                  {
+                    type: "Text",
+                    text: isEs ? titleEs : titleEn,
+                    style: "h3",
+                  },
+                  {
+                    type: "Text",
+                    text: isEs ? blurbEs : blurbEn,
+                    style: "body",
+                    color: "muted",
+                    maxLines: 2,
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            type: "ElevatedButton",
+            key: key + "_btn",
+            icon: on ? "open_in_new" : "download",
+            labelText: on
+              ? isEs
+                ? btnOnEs
+                : btnOnEn
+              : isEs
+                ? btnOffEs
+                : btnOffEn,
+            labelTextEn: on ? btnOnEn : btnOffEn,
+            onPressed: openPlugin(repo, installed),
+          },
+        ],
+      },
+    ],
+  };
+}
+
 function buildHome(installed, isEs) {
   let installedCount = 0;
   for (const p of CATALOG) {
@@ -147,9 +235,6 @@ function buildHome(installed, isEs) {
 
   const video = CATALOG.filter(function (p) {
     return p.category === "video";
-  });
-  const manga = CATALOG.filter(function (p) {
-    return p.category === "manga";
   });
   const image = CATALOG.filter(function (p) {
     return p.category === "image";
@@ -193,45 +278,79 @@ function buildHome(installed, isEs) {
       key: "heroHub",
       title: isEs ? "Tu centro Susejing" : "Your Susejing hub",
       text: isEs
-        ? "Video, manga e imágenes en un solo lugar. Instala lo que falte y abre con un toque."
-        : "Video, manga and images in one place. Install what's missing and open with a tap.",
+        ? "Video, manga e imágenes en un solo lugar. Toca Mangas para entrar a MangaTrack."
+        : "Video, manga and images in one place. Tap Manga to open MangaTrack.",
       image: BANNER,
       buttons: [
         {
           type: "ElevatedButton",
-          key: "goMine",
-          labelText: isEs ? "Mis plugins" : "My plugins",
-          labelTextEn: "My plugins",
-          icon: "apps",
-          onPressed: { setState: { tab: "mine" } },
+          key: "goManga",
+          labelText: isEs ? "Mangas" : "Manga",
+          labelTextEn: "Manga",
+          icon: "menu_book",
+          onPressed: openPlugin(MANGA_REPO, installed),
         },
         {
           type: "TextButton",
           key: "goGallery",
           labelText: isEs ? "Gallery" : "Gallery",
           labelTextEn: "Gallery",
-          onPressed: isInstalled(installed, "Susejing/Susejing-Gallery")
-            ? { go: { plugin: { repo: "Susejing/Susejing-Gallery" } } }
-            : { go: { installPlugin: { repo: "Susejing/Susejing-Gallery" } } },
+          onPressed: openPlugin(GALLERY_REPO, installed),
         },
       ],
     },
+    {
+      type: "Text",
+      text: isEs ? "Mangas" : "Manga",
+      style: "h3",
+    },
+    entryCard(
+      "entry_manga",
+      "Mangas",
+      "Manga",
+      "Entra a MangaTrack: lectura en español, AniList y varias fuentes.",
+      "Open MangaTrack: reading in Spanish, AniList and several sources.",
+      MANGA_REPO,
+      "Entrar a MangaTrack",
+      "Open MangaTrack",
+      "Instalar MangaTrack",
+      "Install MangaTrack",
+      installed,
+      isEs
+    ),
+    {
+      type: "Text",
+      text: isEs ? "Imágenes" : "Images",
+      style: "h3",
+    },
+    entryCard(
+      "entry_gallery",
+      "Gallery",
+      "Gallery",
+      "Galería multi-fuente, favoritos y para temas.",
+      "Multi-source gallery, favorites and for themes.",
+      GALLERY_REPO,
+      "Entrar a Gallery",
+      "Open Gallery",
+      "Instalar Gallery",
+      "Install Gallery",
+      installed,
+      isEs
+    ),
   ];
 
   const v = sectionGrid("Video", "Video", video, installed, isEs);
-  const m = sectionGrid("Manga", "Manga", manga, installed, isEs);
-  const i = sectionGrid("Imágenes y estilo", "Images & style", image, installed, isEs);
+  const i = sectionGrid("Más estilo", "More style", image, installed, isEs);
   const t = sectionGrid("Tracking", "Tracking", track, installed, isEs);
   if (v) children.push(v);
-  if (m) children.push(m);
   if (i) children.push(i);
   if (t) children.push(t);
 
   children.push({
     type: "Text",
     text: isEs
-      ? "Próximo: un catálogo de títulos unificado (estilo Contido). Por ahora el Hub organiza tus plugins."
-      : "Next: a unified title catalog (Contido style). For now the Hub organizes your plugins.",
+      ? "Tip: en Mis plugins ves todos los iconos. Mangas y Gallery abren el plugin al tocar."
+      : "Tip: My plugins lists every icon. Manga and Gallery open the plugin on tap.",
     style: "caption",
     color: "muted",
   });
@@ -245,7 +364,7 @@ function buildMine(installed, isEs) {
     if (isInstalled(installed, p.repo)) installedCount++;
   }
   const tiles = CATALOG.map(function (p) {
-    return pluginTile(p, isInstalled(installed, p.repo), isEs);
+    return pluginTile2(p, installed, isEs);
   });
   return [
     {
