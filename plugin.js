@@ -1,5 +1,5 @@
-// Susejing Hub v0.3.1 — Inicio + Mis plugins
-// Manga abre MangaTrack; Gallery acceso directo; secciones Video / Imágenes / Tracking.
+// Susejing Hub v0.3.2 — Inicio limpio + Mis plugins
+// Mangas/Gallery solo en el hero (sin tarjetas duplicadas).
 
 const BANNER =
   "https://raw.githubusercontent.com/Susejing/Susejing-Hub/main/banner.jpg";
@@ -46,14 +46,14 @@ function openPlugin(repo, installed) {
   if (isInstalled(installed, repo)) {
     return { go: { plugin: { repo: repo } } };
   }
-  return { go: { installPlugin: { repo: repo } } };
+  return { go: { installPlugin: { repo: repo } };
 }
 
 function iconUrl(repo) {
   return "https://raw.githubusercontent.com/" + repo + "/HEAD/icon.png";
 }
 
-function pluginTile2(p, installed, isEs) {
+function pluginTile(p, installed, isEs) {
   const on = isInstalled(installed, p.repo);
   return {
     type: "Card",
@@ -122,14 +122,14 @@ function pluginTile2(p, installed, isEs) {
   };
 }
 
-function sectionGrid(titleEs, titleEn, plugins, installed, isEs) {
+function sectionGrid(key, titleEs, titleEn, plugins, installed, isEs) {
   if (!plugins.length) return null;
   const tiles = plugins.map(function (p) {
-    return pluginTile2(p, installed, isEs);
+    return pluginTile(p, installed, isEs);
   });
   return {
     type: "Column",
-    key: "sec_" + plugins[0].category,
+    key: "sec_" + key,
     gap: 10,
     children: [
       {
@@ -139,89 +139,10 @@ function sectionGrid(titleEs, titleEn, plugins, installed, isEs) {
       },
       {
         type: "GridView",
-        key: "grid_" + plugins[0].category,
+        key: "grid_" + key,
         columns: { compact: 3, medium: 4, expanded: 5 },
         gap: 12,
         children: tiles,
-      },
-    ],
-  };
-}
-
-function entryCard(key, titleEs, titleEn, blurbEs, blurbEn, repo, btnOnEs, btnOnEn, btnOffEs, btnOffEn, installed, isEs) {
-  const on = isInstalled(installed, repo);
-  return {
-    type: "Card",
-    key: key,
-    onTap: openPlugin(repo, installed),
-    children: [
-      {
-        type: "Column",
-        padding: 16,
-        gap: 10,
-        children: [
-          {
-            type: "Row",
-            gap: 12,
-            crossAxisAlignment: "center",
-            children: [
-              {
-                type: "Image",
-                key: key + "_icon",
-                url: iconUrl(repo),
-                w: 56,
-                h: 56,
-                radius: "large",
-                fit: "cover",
-                fallback: {
-                  type: "Stack",
-                  background: "surfaceVariant",
-                  children: [
-                    {
-                      type: "Text",
-                      text: (titleEs || "?")[0],
-                      style: "h3",
-                      textAlign: "center",
-                    },
-                  ],
-                },
-              },
-              {
-                type: "Column",
-                gap: 4,
-                weight: 1,
-                children: [
-                  {
-                    type: "Text",
-                    text: isEs ? titleEs : titleEn,
-                    style: "h3",
-                  },
-                  {
-                    type: "Text",
-                    text: isEs ? blurbEs : blurbEn,
-                    style: "body",
-                    color: "muted",
-                    maxLines: 2,
-                  },
-                ],
-              },
-            ],
-          },
-          {
-            type: "ElevatedButton",
-            key: key + "_btn",
-            icon: on ? "open_in_new" : "download",
-            labelText: on
-              ? isEs
-                ? btnOnEs
-                : btnOnEn
-              : isEs
-                ? btnOffEs
-                : btnOffEn,
-            labelTextEn: on ? btnOnEn : btnOffEn,
-            onPressed: openPlugin(repo, installed),
-          },
-        ],
       },
     ],
   };
@@ -236,8 +157,8 @@ function buildHome(installed, isEs) {
   const video = CATALOG.filter(function (p) {
     return p.category === "video";
   });
-  const image = CATALOG.filter(function (p) {
-    return p.category === "image";
+  const style = CATALOG.filter(function (p) {
+    return p.category === "image" && p.id !== "susejing-gallery";
   });
   const track = CATALOG.filter(function (p) {
     return p.category === "track";
@@ -265,21 +186,18 @@ function buildHome(installed, isEs) {
           installedCount +
           " de " +
           CATALOG.length +
-          ". Elige una sección o ve a Mis plugins."
-        : installedCount +
-          " of " +
-          CATALOG.length +
-          " installed. Pick a section or open My plugins.",
+          "."
+        : installedCount + " of " + CATALOG.length + " installed.",
       style: "body",
       color: "muted",
     },
     {
       type: "heroCard",
       key: "heroHub",
-      title: isEs ? "Tu centro Susejing" : "Your Susejing hub",
+      title: isEs ? "Accesos r\u00e1pidos" : "Quick access",
       text: isEs
-        ? "Video, manga e imágenes en un solo lugar. Toca Mangas para entrar a MangaTrack."
-        : "Video, manga and images in one place. Tap Manga to open MangaTrack.",
+        ? "Mangas abre MangaTrack. Gallery abre la galer\u00eda."
+        : "Manga opens MangaTrack. Gallery opens the gallery.",
       image: BANNER,
       buttons: [
         {
@@ -291,69 +209,23 @@ function buildHome(installed, isEs) {
           onPressed: openPlugin(MANGA_REPO, installed),
         },
         {
-          type: "TextButton",
+          type: "ElevatedButton",
           key: "goGallery",
           labelText: isEs ? "Gallery" : "Gallery",
           labelTextEn: "Gallery",
+          icon: "photo_library",
           onPressed: openPlugin(GALLERY_REPO, installed),
         },
       ],
     },
-    {
-      type: "Text",
-      text: isEs ? "Mangas" : "Manga",
-      style: "h3",
-    },
-    entryCard(
-      "entry_manga",
-      "Mangas",
-      "Manga",
-      "Entra a MangaTrack: lectura en español, AniList y varias fuentes.",
-      "Open MangaTrack: reading in Spanish, AniList and several sources.",
-      MANGA_REPO,
-      "Entrar a MangaTrack",
-      "Open MangaTrack",
-      "Instalar MangaTrack",
-      "Install MangaTrack",
-      installed,
-      isEs
-    ),
-    {
-      type: "Text",
-      text: isEs ? "Imágenes" : "Images",
-      style: "h3",
-    },
-    entryCard(
-      "entry_gallery",
-      "Gallery",
-      "Gallery",
-      "Galería multi-fuente, favoritos y para temas.",
-      "Multi-source gallery, favorites and for themes.",
-      GALLERY_REPO,
-      "Entrar a Gallery",
-      "Open Gallery",
-      "Instalar Gallery",
-      "Install Gallery",
-      installed,
-      isEs
-    ),
   ];
 
-  const v = sectionGrid("Video", "Video", video, installed, isEs);
-  const i = sectionGrid("Más estilo", "More style", image, installed, isEs);
-  const t = sectionGrid("Tracking", "Tracking", track, installed, isEs);
+  const v = sectionGrid("video", "Video", "Video", video, installed, isEs);
+  const s = sectionGrid("style", "Estilo", "Style", style, installed, isEs);
+  const t = sectionGrid("track", "Tracking", "Tracking", track, installed, isEs);
   if (v) children.push(v);
-  if (i) children.push(i);
+  if (s) children.push(s);
   if (t) children.push(t);
-
-  children.push({
-    type: "Text",
-    text: isEs
-      ? "Tip: en Mis plugins ves todos los iconos. Mangas y Gallery abren el plugin al tocar."
-      : "Tip: My plugins lists every icon. Manga and Gallery open the plugin on tap.",
-    style: "caption",
-    color: "muted",
-  });
 
   return children;
 }
@@ -364,7 +236,7 @@ function buildMine(installed, isEs) {
     if (isInstalled(installed, p.repo)) installedCount++;
   }
   const tiles = CATALOG.map(function (p) {
-    return pluginTile2(p, installed, isEs);
+    return pluginTile(p, installed, isEs);
   });
   return [
     {
