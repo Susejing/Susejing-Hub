@@ -46,7 +46,7 @@ function openPlugin(repo, installed) {
   if (isInstalled(installed, repo)) {
     return { go: { plugin: { repo: repo } } };
   }
-  return { go: { installPlugin: { repo: repo } };
+  return { go: { installPlugin: { repo: repo } } };
 }
 
 function iconUrl(repo) {
@@ -194,9 +194,9 @@ function buildHome(installed, isEs) {
     {
       type: "heroCard",
       key: "heroHub",
-      title: isEs ? "Accesos r\u00e1pidos" : "Quick access",
+      title: isEs ? "Accesos rápidos" : "Quick access",
       text: isEs
-        ? "Mangas abre MangaTrack. Gallery abre la galer\u00eda."
+        ? "Mangas abre MangaTrack. Gallery abre la galería."
         : "Manga opens MangaTrack. Gallery opens the gallery.",
       image: BANNER,
       buttons: [
