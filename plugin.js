@@ -1,5 +1,5 @@
-// Susejing Hub v0.3.2 — Inicio limpio + Mis plugins
-// Mangas/Gallery solo en el hero (sin tarjetas duplicadas).
+// Susejing Hub v0.3.3 — Inicio visual: Video y Mangas con portadas
+// Accesos AniJing / MangaTrack + rieles de portadas (AniList).
 
 const BANNER =
   "https://raw.githubusercontent.com/Susejing/Susejing-Hub/main/banner.jpg";
@@ -19,8 +19,9 @@ const CATALOG = [
   { repo: "Susejing/kino-anifeed", id: "anifeed", name: "AniFeed", category: "track" },
 ];
 
-const MANGA_REPO = "Susejing/kino-mangatrack";
-const GALLERY_REPO = "Susejing/Susejing-Gallery";
+const ANIJING = "Susejing/AniJing";
+const MANGATRACK = "Susejing/kino-mangatrack";
+const GALLERY = "Susejing/Susejing-Gallery";
 
 function isEsLang() {
   try {
@@ -51,6 +52,49 @@ function openPlugin(repo, installed) {
 
 function iconUrl(repo) {
   return "https://raw.githubusercontent.com/" + repo + "/HEAD/icon.png";
+}
+
+async function fetchAniList(type, perPage) {
+  const query =
+    "query ($type: MediaType, $perPage: Int) { Page(page: 1, perPage: $perPage) { media(type: $type, sort: TRENDING_DESC) { id title { romaji english } coverImage { large } } } }";
+  try {
+    const r = await kino.fetch("https://graphql.anilist.co", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        query: query,
+        variables: { type: type, perPage: perPage || 12 },
+      }),
+      timeoutMs: 10000,
+    });
+    if (!r || !r.ok || !r.body) return [];
+    const data = typeof r.body === "string" ? JSON.parse(r.body) : r.body;
+    const list =
+      data &&
+      data.data &&
+      data.data.Page &&
+      Array.isArray(data.data.Page.media)
+        ? data.data.Page.media
+        : [];
+    return list
+      .filter(function (m) {
+        return m && m.coverImage && m.coverImage.large;
+      })
+      .map(function (m) {
+        const t =
+          (m.title && (m.title.english || m.title.romaji)) || "#" + m.id;
+        return {
+          id: String(m.id),
+          title: t,
+          image: m.coverImage.large,
+        };
+      });
+  } catch (_) {
+    return [];
+  }
 }
 
 function pluginTile(p, installed, isEs) {
@@ -148,21 +192,160 @@ function sectionGrid(key, titleEs, titleEn, plugins, installed, isEs) {
   };
 }
 
-function buildHome(installed, isEs) {
+function featureCard(key, title, subtitle, repo, installed, isEs) {
+  const on = isInstalled(installed, repo);
+  return {
+    type: "Card",
+    key: key,
+    onTap: openPlugin(repo, installed),
+    children: [
+      {
+        type: "Row",
+        padding: 12,
+        gap: 12,
+        crossAxisAlignment: "center",
+        children: [
+          {
+            type: "Image",
+            key: key + "_ic",
+            url: iconUrl(repo),
+            w: 64,
+            h: 64,
+            radius: "large",
+            fit: "cover",
+          },
+          {
+            type: "Column",
+            gap: 4,
+            weight: 1,
+            children: [
+              { type: "Text", text: title, style: "h3" },
+              {
+                type: "Text",
+                text: subtitle,
+                style: "caption",
+                color: "muted",
+                maxLines: 2,
+              },
+            ],
+          },
+          {
+            type: "ElevatedButton",
+            key: key + "_btn",
+            labelText: on
+              ? isEs
+                ? "Abrir"
+                : "Open"
+              : isEs
+                ? "Instalar"
+                : "Install",
+            labelTextEn: on ? "Open" : "Install",
+            onPressed: openPlugin(repo, installed),
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function coverRail(key, titleEs, titleEn, items, targetRepo, installed, isEs) {
+  if (!items || !items.length) {
+    return {
+      type: "Column",
+      key: key + "_empty",
+      gap: 8,
+      children: [
+        {
+          type: "Text",
+          text: isEs ? titleEs : titleEn,
+          style: "h3",
+        },
+        {
+          type: "Text",
+          text: isEs
+            ? "No se pudieron cargar portadas. Abre el plugin para explorar."
+            : "Could not load covers. Open the plugin to browse.",
+          style: "caption",
+          color: "muted",
+        },
+      ],
+    };
+  }
+  const posters = items.slice(0, 12).map(function (it) {
+    return {
+      type: "Card",
+      key: key + "_p_" + it.id,
+      variant: "plain",
+      flush: true,
+      onTap: openPlugin(targetRepo, installed),
+      children: [
+        {
+          type: "Column",
+          gap: 4,
+          crossAxisAlignment: "center",
+          children: [
+            {
+              type: "Image",
+              key: key + "_img_" + it.id,
+              url: it.image,
+              w: 100,
+              h: 140,
+              radius: "medium",
+              fit: "cover",
+              alt: it.title,
+            },
+            {
+              type: "Text",
+              text: it.title,
+              style: "caption",
+              textAlign: "center",
+              maxLines: 2,
+            },
+          ],
+        },
+      ],
+    };
+  });
+  return {
+    type: "Column",
+    key: key,
+    gap: 10,
+    children: [
+      {
+        type: "Text",
+        text: isEs ? titleEs : titleEn,
+        style: "h3",
+      },
+      {
+        type: "GridView",
+        key: key + "_grid",
+        columns: { compact: 3, medium: 4, expanded: 6 },
+        gap: 10,
+        children: posters,
+      },
+    ],
+  };
+}
+
+function buildHome(state, installed, isEs) {
   let installedCount = 0;
   for (const p of CATALOG) {
     if (isInstalled(installed, p.repo)) installedCount++;
   }
 
-  const video = CATALOG.filter(function (p) {
-    return p.category === "video";
+  const videoPlugins = CATALOG.filter(function (p) {
+    return p.category === "video" && p.id !== "anijing";
   });
   const style = CATALOG.filter(function (p) {
-    return p.category === "image" && p.id !== "susejing-gallery";
+    return p.category === "image";
   });
   const track = CATALOG.filter(function (p) {
     return p.category === "track";
   });
+
+  const animeCovers = (state && state.animeCovers) || [];
+  const mangaCovers = (state && state.mangaCovers) || [];
+  const loadingCovers = state && state.loadingCovers === true;
 
   const children = [
     {
@@ -182,11 +365,7 @@ function buildHome(installed, isEs) {
     {
       type: "Text",
       text: isEs
-        ? "Instalados " +
-          installedCount +
-          " de " +
-          CATALOG.length +
-          "."
+        ? "Instalados " + installedCount + " de " + CATALOG.length + "."
         : installedCount + " of " + CATALOG.length + " installed.",
       style: "body",
       color: "muted",
@@ -196,8 +375,8 @@ function buildHome(installed, isEs) {
       key: "heroHub",
       title: isEs ? "Accesos rápidos" : "Quick access",
       text: isEs
-        ? "Mangas abre MangaTrack. Gallery abre la galería."
-        : "Manga opens MangaTrack. Gallery opens the gallery.",
+        ? "Mangas → MangaTrack. Gallery → galería. Video → AniJing."
+        : "Manga → MangaTrack. Gallery → gallery. Video → AniJing.",
       image: BANNER,
       buttons: [
         {
@@ -206,26 +385,118 @@ function buildHome(installed, isEs) {
           labelText: isEs ? "Mangas" : "Manga",
           labelTextEn: "Manga",
           icon: "menu_book",
-          onPressed: openPlugin(MANGA_REPO, installed),
+          onPressed: openPlugin(MANGATRACK, installed),
         },
         {
           type: "ElevatedButton",
           key: "goGallery",
-          labelText: isEs ? "Gallery" : "Gallery",
+          labelText: "Gallery",
           labelTextEn: "Gallery",
           icon: "photo_library",
-          onPressed: openPlugin(GALLERY_REPO, installed),
+          onPressed: openPlugin(GALLERY, installed),
         },
       ],
     },
+    {
+      type: "Text",
+      text: isEs ? "Video" : "Video",
+      style: "h2",
+    },
+    featureCard(
+      "feat_anijing",
+      "AniJing",
+      isEs
+        ? "Anime en español. Toca una portada o abre el catálogo."
+        : "Anime in Spanish. Tap a cover or open the catalog.",
+      ANIJING,
+      installed,
+      isEs
+    ),
   ];
 
-  const v = sectionGrid("video", "Video", "Video", video, installed, isEs);
+  if (loadingCovers && !animeCovers.length) {
+    children.push({
+      type: "Skeleton",
+      key: "sk_anime",
+      shape: "block",
+      height: 160,
+    });
+  } else {
+    children.push(
+      coverRail(
+        "rail_anime",
+        isEs ? "En tendencia (abre AniJing)" : "Trending (opens AniJing)",
+        "Trending (opens AniJing)",
+        animeCovers,
+        ANIJING,
+        installed,
+        isEs
+      )
+    );
+  }
+
+  const v = sectionGrid(
+    "video",
+    isEs ? "Más video" : "More video",
+    "More video",
+    videoPlugins,
+    installed,
+    isEs
+  );
+  if (v) children.push(v);
+
+  children.push({
+    type: "Text",
+    text: isEs ? "Mangas" : "Manga",
+    style: "h2",
+  });
+  children.push(
+    featureCard(
+      "feat_manga",
+      "MangaTrack",
+      isEs
+        ? "Lectura en español. Portadas de muestra; al tocar se abre MangaTrack."
+        : "Reading in Spanish. Sample covers; tap opens MangaTrack.",
+      MANGATRACK,
+      installed,
+      isEs
+    )
+  );
+
+  if (loadingCovers && !mangaCovers.length) {
+    children.push({
+      type: "Skeleton",
+      key: "sk_manga",
+      shape: "block",
+      height: 160,
+    });
+  } else {
+    children.push(
+      coverRail(
+        "rail_manga",
+        isEs ? "En tendencia (abre MangaTrack)" : "Trending (opens MangaTrack)",
+        "Trending (opens MangaTrack)",
+        mangaCovers,
+        MANGATRACK,
+        installed,
+        isEs
+      )
+    );
+  }
+
   const s = sectionGrid("style", "Estilo", "Style", style, installed, isEs);
   const t = sectionGrid("track", "Tracking", "Tracking", track, installed, isEs);
-  if (v) children.push(v);
   if (s) children.push(s);
   if (t) children.push(t);
+
+  children.push({
+    type: "Text",
+    text: isEs
+      ? "Portadas vía AniList (tendencia). No son el catálogo interno de AniJing/MangaTrack."
+      : "Covers via AniList (trending). Not the internal AniJing/MangaTrack catalog.",
+    style: "caption",
+    color: "muted",
+  });
 
   return children;
 }
@@ -272,7 +543,6 @@ function buildMine(installed, isEs) {
 function buildScreen(state, installed) {
   const isEs = isEsLang();
   const tab = state && state.tab === "mine" ? "mine" : "home";
-
   const bodyChildren = [
     {
       type: "TabBar",
@@ -293,7 +563,9 @@ function buildScreen(state, installed) {
         },
       ],
     },
-  ].concat(tab === "mine" ? buildMine(installed, isEs) : buildHome(installed, isEs));
+  ].concat(
+    tab === "mine" ? buildMine(installed, isEs) : buildHome(state, installed, isEs)
+  );
 
   return {
     type: "Scaffold",
@@ -324,31 +596,56 @@ function buildScreen(state, installed) {
   };
 }
 
+async function loadCoversIntoState(state) {
+  const next = Object.assign({}, state || {});
+  if (next.animeCovers && next.mangaCovers && !next.loadingCovers) {
+    return next;
+  }
+  next.loadingCovers = true;
+  const pair = await Promise.all([
+    fetchAniList("ANIME", 12),
+    fetchAniList("MANGA", 12),
+  ]);
+  next.animeCovers = pair[0];
+  next.mangaCovers = pair[1];
+  next.loadingCovers = false;
+  return next;
+}
+
 export async function screen(ctx) {
   const installed = (ctx && ctx.installed) || null;
-  const state = (ctx && ctx.state) || {};
-  return buildScreen({ tab: state.tab || "home" }, installed);
+  let state = (ctx && ctx.state) || {};
+  state = await loadCoversIntoState(state);
+  return buildScreen(
+    Object.assign({ tab: state.tab || "home" }, state),
+    installed
+  );
 }
 
 export async function screenEvent(ctx) {
   const name = ctx && ctx.name;
-  const state = (ctx && ctx.state) || {};
+  let state = (ctx && ctx.state) || {};
   const installed = (ctx && ctx.installed) || null;
 
   if (name === "hubTab") {
     const raw = ctx && (ctx.value != null ? ctx.value : ctx.arg);
     const tab = raw === "mine" ? "mine" : "home";
+    state = await loadCoversIntoState(Object.assign({}, state, { tab: tab }));
     return {
-      state: { tab: tab },
-      screen: buildScreen({ tab: tab }, installed),
+      state: state,
+      screen: buildScreen(state, installed),
     };
   }
 
   if (name === "open" || name === "state") {
-    const tab = state.tab === "mine" ? "mine" : "home";
+    state = await loadCoversIntoState(
+      Object.assign({}, state, {
+        tab: state.tab === "mine" ? "mine" : "home",
+      })
+    );
     return {
-      state: { tab: tab },
-      screen: buildScreen({ tab: tab }, installed),
+      state: state,
+      screen: buildScreen(state, installed),
     };
   }
 
