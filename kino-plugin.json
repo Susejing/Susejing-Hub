@@ -1,15 +1,19 @@
 {
   "id": "susejing-hub",
   "name": "Susejing Hub",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "apiVersion": 20,
   "entry": "plugin.js",
   "icon": "icon.png",
   "color": "#7C5CFF",
-  "description": "Centro Susejing: accesos a Mangas y Gallery, Video, Estilo y Mis plugins.",
+  "description": "Centro Susejing: Video y Mangas con portadas, accesos a AniJing y MangaTrack, Gallery y Mis plugins.",
   "author": "Susejing",
   "homepage": "https://github.com/Susejing/Susejing-Hub",
-  "hosts": ["raw.githubusercontent.com"],
+  "hosts": [
+    "raw.githubusercontent.com",
+    "graphql.anilist.co",
+    "s4.anilist.co"
+  ],
   "capabilities": ["screen"],
   "categories": ["utilities"],
   "screen": {
