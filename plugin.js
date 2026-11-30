@@ -1,5 +1,5 @@
-// Susejing Hub v0.3.3 — Inicio visual: Video y Mangas con portadas
-// Accesos AniJing / MangaTrack + rieles de portadas (AniList).
+// Susejing Hub v0.3.4 — Inicio visual + Temas oficiales
+// Video/Mangas portadas AniList + packs Temas Susejing.
 
 const BANNER =
   "https://raw.githubusercontent.com/Susejing/Susejing-Hub/main/banner.jpg";
@@ -22,6 +22,54 @@ const CATALOG = [
 const ANIJING = "Susejing/AniJing";
 const MANGATRACK = "Susejing/kino-mangatrack";
 const GALLERY = "Susejing/Susejing-Gallery";
+
+const THEME_PACKS = [
+  {
+    id: "bg",
+    repo: "Susejing/Susejing-Themes-BG",
+    name: "Fondos",
+    nameEn: "Backgrounds",
+    blurb: "Ninja, NTE, Campo Dorado, Atardecer, Princesa, ZZZ",
+    blurbEn: "Ninja, NTE, Golden Field, Sunset, Princess, ZZZ",
+    preview: "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/ninja-night.webp",
+  },
+  {
+    id: "zzz",
+    repo: "Susejing/Susejing-Themes-ZZZ",
+    name: "ZZZ",
+    nameEn: "ZZZ",
+    blurb: "Jane, Nicole, Miyabi, Anby, Soukaku, Victoria…",
+    blurbEn: "Jane, Nicole, Miyabi, Anby, Soukaku, Victoria…",
+    preview: "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ/main/jane-doe.webp",
+  },
+  {
+    id: "zzz2",
+    repo: "Susejing/Susejing-Themes-ZZZ-2",
+    name: "ZZZ 2",
+    nameEn: "ZZZ 2",
+    blurb: "Gentle House, Belle, Bangboo, New Eridu…",
+    blurbEn: "Gentle House, Belle, Bangboo, New Eridu…",
+    preview: "https://raw.githubusercontent.com/Susejing/Susejing-Themes-ZZZ-2/main/gentle-house.webp",
+  },
+  {
+    id: "dal",
+    repo: "Susejing/Susejing-Themes-DAL",
+    name: "Date A Live",
+    nameEn: "Date A Live",
+    blurb: "Kurumi, Miku y Majikoi",
+    blurbEn: "Kurumi, Miku and Majikoi",
+    preview: "https://raw.githubusercontent.com/Susejing/Susejing-Themes-DAL/main/kurumi-city.webp",
+  },
+  {
+    id: "brand",
+    repo: "Susejing/Susejing-Themes",
+    name: "Marca Susejing",
+    nameEn: "Susejing Brand",
+    blurb: "Temas de marca (colores Susejing)",
+    blurbEn: "Brand themes (Susejing colors)",
+    preview: "https://raw.githubusercontent.com/Susejing/Susejing-Themes-BG/main/ninja-night.webp",
+  },
+];
 
 function isEsLang() {
   try {
@@ -484,6 +532,68 @@ function buildHome(state, installed, isEs) {
     );
   }
 
+  children.push({ type: "Text", text: isEs ? "Temas Susejing" : "Susejing Themes", style: "h2" });
+  children.push({
+    type: "Text",
+    text: isEs
+      ? "Packs oficiales. Instala y elige el tema en Kino → Apariencia."
+      : "Official packs. Install and pick the theme in Kino → Appearance.",
+    style: "caption",
+    color: "muted",
+  });
+  THEME_PACKS.forEach(function (pack) {
+    var on = isInstalled(installed, pack.repo);
+    children.push({
+      type: "Card",
+      key: "theme_" + pack.id,
+      onTap: openPlugin(pack.repo, installed),
+      children: [
+        {
+          type: "Column",
+          gap: 8,
+          padding: 12,
+          children: [
+            {
+              type: "Image",
+              key: "theme_img_" + pack.id,
+              url: pack.preview,
+              aspect: "16:9",
+              radius: "large",
+              fit: "cover",
+              alt: pack.name,
+            },
+            {
+              type: "Text",
+              text: isEs ? pack.name : pack.nameEn,
+              style: "h3",
+            },
+            {
+              type: "Text",
+              text: isEs ? pack.blurb : pack.blurbEn,
+              style: "caption",
+              color: "muted",
+              maxLines: 2,
+            },
+            {
+              type: "ElevatedButton",
+              key: "theme_btn_" + pack.id,
+              labelText: on
+                ? isEs
+                  ? "Abrir pack"
+                  : "Open pack"
+                : isEs
+                  ? "Instalar y usar"
+                  : "Install & use",
+              labelTextEn: on ? "Open pack" : "Install & use",
+              icon: on ? "open_in_new" : "download",
+              onPressed: openPlugin(pack.repo, installed),
+            },
+          ],
+        },
+      ],
+    });
+  });
+
   const s = sectionGrid("style", "Estilo", "Style", style, installed, isEs);
   const t = sectionGrid("track", "Tracking", "Tracking", track, installed, isEs);
   if (s) children.push(s);
@@ -492,8 +602,8 @@ function buildHome(state, installed, isEs) {
   children.push({
     type: "Text",
     text: isEs
-      ? "Portadas vía AniList (tendencia). No son el catálogo interno de AniJing/MangaTrack."
-      : "Covers via AniList (trending). Not the internal AniJing/MangaTrack catalog.",
+      ? "Portadas vía AniList (tendencia). Los temas se aplican desde Kino → Apariencia tras instalar el pack."
+      : "Covers via AniList (trending). Themes apply from Kino → Appearance after installing the pack.",
     style: "caption",
     color: "muted",
   });
