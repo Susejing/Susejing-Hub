@@ -1,12 +1,12 @@
 {
   "id": "susejing-hub",
   "name": "Susejing Hub",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "apiVersion": 20,
   "entry": "plugin.js",
   "icon": "icon.png",
   "color": "#7C5CFF",
-  "description": "Centro Susejing: Video y Mangas con portadas, accesos a AniJing y MangaTrack, Gallery y Mis plugins.",
+  "description": "Centro Susejing: Video/Mangas con portadas, Temas oficiales (ZZZ, DAL, Fondos), Gallery y Mis plugins.",
   "author": "Susejing",
   "homepage": "https://github.com/Susejing/Susejing-Hub",
   "hosts": [
