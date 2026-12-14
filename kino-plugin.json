@@ -1,7 +1,7 @@
 {
   "id": "susejing-hub",
   "name": "Susejing Hub",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "apiVersion": 20,
   "entry": "plugin.js",
   "icon": "icon.png",
@@ -14,14 +14,21 @@
     "graphql.anilist.co",
     "s4.anilist.co"
   ],
-  "capabilities": ["screen"],
-  "categories": ["utilities"],
+  "capabilities": [
+    "screen"
+  ],
+  "categories": [
+    "utilities"
+  ],
   "screen": {
     "label": "Susejing Hub",
     "labelEn": "Susejing Hub",
     "icon": "apps",
     "menuOpens": "screen",
-    "opensFrom": ["menu", "settings"],
+    "opensFrom": [
+      "menu",
+      "settings"
+    ],
     "settingsButton": {
       "label": "Abrir Susejing Hub",
       "labelEn": "Open Susejing Hub"
@@ -36,5 +43,9 @@
     "Susejing/kino-anitrack",
     "Susejing/Tubekino",
     "Susejing/Loop"
-  ]
+  ],
+  "signature": {
+    "authorKey": "be399eb52081ebfee672d8dc768ee2ddb3c141a0fd55f8238c8c2290add57e7a",
+    "value": "d764bf59716e9c98a1f052495995a6655d6c6bc2b06de30388d69d41ea0a8e8dd20ca92fa3f091d5e47f8f590b1f74b850237745981277784186b02145d30a03"
+  }
 }

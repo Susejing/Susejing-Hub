@@ -1,4 +1,3 @@
-// Susejing Hub v0.3.4 — Inicio visual + Temas oficiales
 // Video/Mangas portadas AniList + packs Temas Susejing.
 
 const BANNER =
