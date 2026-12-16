@@ -7,6 +7,7 @@ const CATALOG = [
   { repo: "Susejing/AniJing", id: "anijing", name: "AniJing", category: "video" },
   { repo: "Susejing/DoramasJing", id: "doramasjing", name: "DoramasJing", category: "video" },
   { repo: "Susejing/Bilibili", id: "bilibili", name: "Bilibili", category: "video" },
+  { repo: "Susejing/Xjing", id: "xjing", name: "Xjing", category: "video" },
   { repo: "Susejing/Tubekino", id: "tubekino", name: "Tubekino", category: "video" },
   { repo: "Susejing/Loop", id: "loop", name: "Loop", category: "video" },
   { repo: "Susejing/Facetrack", id: "facetrack", name: "FaceTrack", category: "video" },
